@@ -302,6 +302,42 @@ class ColecticaBasicAPI:
             return {}
         return response.json()
 
+    def get_item_ddiset(self, AgencyId, Identifier, *, version=None):
+        """Returns the item and set of all children items serialized in DDI XML
+        as a DDI FragmentInstance.
+
+        Frontend to Colectica GET: /api/v1/ddiset/{agency}/{id}
+
+        https://docs.colectica.com/repository/functionality/rest-api/web-services/#ddi-and-json-documents
+
+        Args:
+            AgencyId (str):
+            Identifier (str):
+
+        Keyword Args:
+            version (None/int): If omitted we get latest item or you can specify
+                a particular version.
+
+        Returns:
+            FragmentInstance (str): with set infomation
+
+        Exceptions:
+            ValueError: the request did not succeed.
+        """
+
+        uri = "https://" + self.host + "/api/v1/ddiset/" + AgencyId + "/" + Identifier
+        # use explicit None check so that zero treated
+        if version is not None:
+            uri += f"/{version}"
+        response = requests.get(uri, headers=self.token, verify=self.verify)
+        if not response.ok:
+            raise ValueError(response.text)
+        # special case if result is ok but empty
+        if not response.text:
+            return ""
+        return response.text
+
+
     def get_item_version_history(self, AgencyId, Identifier):
         """Gets the version history of an item.
 
