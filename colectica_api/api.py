@@ -337,7 +337,6 @@ class ColecticaBasicAPI:
             return ""
         return response.text
 
-
     def get_item_version_history(self, AgencyId, Identifier):
         """Gets the version history of an item.
 
