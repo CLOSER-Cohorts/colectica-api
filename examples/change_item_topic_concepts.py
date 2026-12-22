@@ -53,52 +53,59 @@ def update_topics(topic_updates_file, C, updated_items=None):
     # reassignment for a item...
     for index, topic_reassignment_details in data.iterrows():
         print("Performing the following topic reassignment...")
-        print(f"Item {topic_reassignment_details['ItemName']} to {topic_reassignment_details['NewTopic']}")
-        url = topic_reassignment_details.iloc[2]
-        item_agency_id = url.split("/")[4]
-        item_identifier = url.split("/")[5]
-        # We get the current state of the item, including it's topic reference
-        item = get_current_state_of_topic_group(
-            item_agency_id,
-            item_identifier,
-            updated_items,
-            C
+        print(
+            f"Item {topic_reassignment_details['ItemName']}, "
+            f"from {topic_reassignment_details['CurrentTopic']} "
+            f"to {topic_reassignment_details['NewTopic']}"
             )
-        item_dict = C.get_item_xml(
-            item_agency_id, 
-            item_identifier)
-        item = defusedxml.ElementTree.fromstring(item_dict['Item'])
-        namespaces=get_namespaces(item)
-        reusable_ns = next(
-            (ns for ns in namespaces if 'reusable' in ns),
-            None
-            )
-        references_to_remove=get_elements_of_type(item, 'ConceptReference')
-        for reference_to_remove in references_to_remove:
-            item[0].remove(reference_to_remove)
-            # We need to take note of the namespace version for the reusable element,
-            # we may use this later when determining if we need to update the version
-            # number to the version used in the destination topic group.
-            reference_from_source_ddi_version = ("ddi:reusable:"
-                f"{get_namespace(reference_to_remove.tag).split(':')[2]}")
-        concept_item = C.search_items(C.item_code('Concept'),
+        if topic_reassignment_details['CurrentTopic'] == topic_reassignment_details['NewTopic']:
+            print("Item is already in destination topic.")
+        else:
+            url = topic_reassignment_details.iloc[2]
+            item_agency_id = url.split("/")[4]
+            item_identifier = url.split("/")[5]
+            # We get the current state of the item, including it's topic reference
+            item = get_current_state_of_topic_group(
+                item_agency_id,
+                item_identifier,
+                updated_items,
+                C
+                )
+            item_dict = C.get_item_xml(
+                item_agency_id,
+                item_identifier)
+            item = defusedxml.ElementTree.fromstring(item_dict['Item'])
+            namespaces=get_namespaces(item)
+            reusable_ns = next(
+                (ns for ns in namespaces if 'reusable' in ns),
+                None
+                )
+            references_to_remove=get_elements_of_type(item, 'ConceptReference')
+            for reference_to_remove in references_to_remove:
+                item[0].remove(reference_to_remove)
+                # We need to take note of the namespace version for the reusable element,
+                # we may use this later when determining if we need to update the version
+                # number to the version used in the destination topic group.
+                reference_from_source_ddi_version = ("ddi:reusable:"
+                    f"{get_namespace(reference_to_remove.tag).split(':')[2]}")
+            concept_item = C.search_items(C.item_code('Concept'),
                      SearchTerms=[topic_reassignment_details['NewTopic']],
                      SearchTargets="Name")['Results']
-        if len(concept_item)==1:            
-            new_reference=create_concept_reference(concept_item[0]['AgencyId'], 
-                concept_item[0]['Identifier'],
-                concept_item[0]['Version'],
-                reusable_ns)
-            item[0].append(new_reference)
-            # below needs to be updated for items
-            update_list_of_topic_groups(item, 
+            if len(concept_item)==1:
+                new_reference=create_concept_reference(concept_item[0]['AgencyId'],
+                    concept_item[0]['Identifier'],
+                    concept_item[0]['Version'],
+                    reusable_ns)
+                item[0].append(new_reference)
+                # below needs to be updated for items
+                update_list_of_topic_groups(item,
                                    item_agency_id,
                                    item_identifier,
                                    item_dict['Version'],
                                    item_dict['ItemType'],
                                    updated_items)
-        else:
-            print(f"Multiple concept items found for topic {topic_reassignment_details['NewTopic']}"
+            else:
+                print(f"Multiple concept items found for topic {topic_reassignment_details['NewTopic']}"
                   f", could not perform topic reassignment.")
     return updated_items
 
